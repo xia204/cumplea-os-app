@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Juego de cumpleaños 🥳</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+:root{
+  --bg:#f6f7fb;
+  --card:#ffffff;
+  --text:#222;
+}
+body.dark{
+  --bg:#0d1117;
+  --card:#161b22;
+  --text:#e6edf3;
+}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:system-ui,-apple-system,Segoe UI;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:100vh;
+  transition:.3s;
+}
+.card{
+  background:var(--card);
+  padding:25px 30px;
+  max-width:520px;
+  width:95%;
+  border-radius:18px;
+  box-shadow:0 20px 40px rgba(0,0,0,.15);
+  position:relative;
+  z-index:2;
+}
+h1{text-align:center;margin-top:0}
+.card h1{ position:relative; z-index:6; }
+button{
+  padding:10px 14px;
+  border-radius:12px;
+  border:0;
+  cursor:pointer;
+}
+.q{
+  margin:18px 0;
+  font-weight:600;
+}
+.options button{
+  display:block;
+  width:100%;
+  margin:6px 0;
+}
+.topbar{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  position:relative;
+  z-index:6;
+}
+.badge{
+  padding:4px 10px;
+  border-radius:20px;
+  background:#5adc8a;
+}
+#confetti{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:0; /* behind the card */
+} 
+
+/* 🎂 Pastel rectangular en 3D */
+.cake-body{
+    position:relative;
+    margin:40px auto;
+    width:200px;
+    height: 180px;
+}
+
+/* LAYERS */
+.layer{
+    display:block;
+    height:60px;
+    width:160px;
+    border-bottom-right-radius: 50%;
+    border-bottom-left-radius: 50%;
+    position:absolute;
+    left:20px;
+}
+
+.f1{ top:90px; background:#64422f; }
+.f2{ top:60px; background:#ECE5CE; }
+.f3{ top:30px; background:#774F38; }
+.f4{ 
+    top:0;
+    background:#59280F;
+    border-top-left-radius:50%;
+    border-top-right-radius:50%;
+}
+
+/* DRIPS */
+.drip-ctn{
+  position:absolute;
+  /* place the drips within the cake width so they sit above the top layer */
+  top: 10px;
+  left:10px; /* align with .layer left */
+  width:160px; /* same as layer width */
+  /*pointer-events:none;*/
+}
+
+.drip{
+  height:22px;
+  width:22px;
+  border-radius:50%;
+  background:#59280F;
+  position:absolute;
+}
+
+/* positions */
+.d1{ left:5%; top:19px; }
+.d2{ left:15%; top:30px;}
+.d3{ left:15%; top:35px;}
+.d4{ left:15%; top:40px;}
+.d5{ left:27%; top:35px;}
+.d6{ left:38%; top:38px; }
+.d7{ left:51%; top:40px; }
+.d8{ left:51%; top:45px; }
+.d9{ left:51%; top:50px; }
+.d10{ left:62%; top:40px; }
+.d11{ left:73%; top:34px; }
+.d12{ left:73%; top:39px; }
+.d13{ left:84%; top:30px; }
+.d14{ left:84%; top:35px; }
+.d15{ left:94%; top:19px; }
+
+/* CANDLES */
+.candle-ctn{
+  position:absolute;
+  left:40%;
+  top: -35px;
+  transform: translateX(-50%);
+  width:160px;
+  display: flex;
+  justify-content: space-around;
+}
+
+.candle{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+
+.candle .flame{ order: 1; }
+.candle .wick{ order: 2; }
+.candle .c-base{ order: 3; }
+
+.c1{ left:7%; }
+.c2{ left:9%; }
+.c3{ left:13%; }
+
+.c-base{
+  height:32px;
+  width:12px;
+  background:#f2e9af;
+  border-radius:4px;
+  margin: 0 auto;
+}
+
+.wick{
+  width:2px;
+  height:8px;
+  background:#333;
+}
+
+/* FLAME ON STATE */
+.flame{
+  height:16px;
+  width:10px;
+  transform: none !important;
+  border-radius:50% 50% 50% 50%;
+  background:#FFB400;
+  margin-bottom: 2px;
+  position:relative;
+  box-shadow:0 0 14px yellow;
+  animation:flicker 1.2s infinite;
+}
+
+/* FLAME OFF */
+.off{
+  opacity:0;
+  visibility:hidden;
+}
+
+
+/* 🔐 mensaje secreto visual */
+.secret{
+  margin-top:12px;
+  padding:10px 12px;
+  border-radius:12px;
+  border:1px dashed;
+  display:none;
+}
+</style>
+</head>
+
+<body class="dark">
+<canvas id="confetti"></canvas>
+
+<div class="card">
+  <div class="topbar">
+    <div class="badge" id="score">Puntos: 0</div>
+    <button onclick="toggleTheme()">🌙 / ☀️</button>
+  </div>
+
+  <h1 onclick="showEasterEgg()">Feliz Cumpleaños 💖</h1>
+
+  <div id="game">
+    <p>Bienvenido a las rusticas páginas creadas por mi 😁</p>
+    <p>Responde rápido… o ¿no puedes? 🤨</p>
+    <p>Tienes que sacar 8 pa ver el mensaje secreto 😇</p>
+    <button onclick="start()">Picale aquí 🚀</button>
+  </div>
+
+  <div id="secret" class="secret">
+    <b>Mensaje secreto desbloqueado 🔐</b><br>
+    <span id="secretText">
+      Oye… gracias por existir. El mundo es más bonito y divertido contigo en él.
+      Espero que este día a pesar de todo lo disfrutes y puedas tener una vida larga y feliz.
+      Te admiro mucho y eres una buena persona a pesar de que pienses lo contrario a veces.
+      Te quiero y espero que podamos seguir viviendo la vida sabiendo de las aventuras del otro o ser parte de ellas también.
+      Feliz cumpleaños. 🎉🎂
+    </span>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {q:"Rapido, ¿cuál es el símbolo del oro? 🤨", a:["Au","Ag","Go"], c:0},
+  {q:"¿Qué día es tu cumpleaños?", a:["30","31","1"], c:1},
+  {q:"¿Pero seguro qué es ese día?", a:["Si","No","No me acuerdo"], c:0},
+  {q:"A ver pasante de químico el número atómico del carbono es:", a:["12","6","14"], c:1},
+  {q:"¿Te tomaste tu medicina?", a:["Si","No","Ya Casí"], c:0},
+  {q:"¿Quién te caia peor el Takemichi o el Shinji?", a:["Ninguno","Los dos chillan mucho", "Shinji"], c:1},
+  {q:"¿De que color es tu calzón y por qué negro?", a:["Rosa fosforecente","Amarillo","Negro"], c:2},
+  {q:"¿Cómo se llama mi gata?", a:["¿Tienes gata?","Mila","Emilia"], c:1},
+  {q:"Y el del sodio ¿cuál es?", a:["Na","So","Sn"], c:0},
+  {q:"Y ya me quede sin preguntas jajaja", a:["Que poca imaginación","Me lo esperaba","Ya eran muchas"], c:0},
+];
+
+let index=0, score=0;
+
+// Inicializar tema (predeterminado: oscuro) y persistencia
+(function initTheme(){
+  const t = localStorage.getItem('theme');
+  if(t === 'light') document.body.classList.remove('dark');
+  else document.body.classList.add('dark'); // predeterminado: oscuro
+})();
+
+function start(){
+  index=0; score=0;
+  document.getElementById("secret").style.display="none";
+  // limpiar llamas/residuos de sesiones anteriores
+  document.querySelectorAll('.flame, .puff').forEach(el=>el.remove());
+  renderQuestion();
+} 
+
+function renderQuestion(){
+  if(index>=questions.length){
+    endGame();
+    return;
+  }
+  const q=questions[index];
+  const div=document.getElementById("game");
+  div.innerHTML=`
+    <div class="q">${index+1}. ${q.q}</div>
+    <div class="options">
+      ${q.a.map((o,i)=>`<button onclick="answer(${i})">${o}</button>`).join("")}
+    </div>
+  `;
+  enableCandles();
+}
+
+function answer(i){
+  const q=questions[index];
+  if(i===q.c){
+    score++;
+    celebrate();
+  }else{
+    fail();
+  }
+  document.getElementById("score").innerText="Puntos: "+score;
+  index++;
+  setTimeout(renderQuestion,600);
+}
+
+function endGame(){
+  const div=document.getElementById("game");
+  div.innerHTML=`
+    <h2>🎉 ¡Ya se termino 😎! 🎉</h2>
+    <p>Fueron poquitas preguntas no te quejes. 😑</p>
+    <p>Obtuviste <b>${score}</b> de ${questions.length}</p>
+
+    <div id="pastel-quimico" class="cake-body" style="display:none;">
+    
+    <div class="layer f1"></div>
+    <div class="layer f2"></div>
+    <div class="layer f3"></div>
+    <div class="layer f4"></div>
+
+    <!-- DRIPS -->
+    <div class="drip-ctn">
+        <div class="drip d1"></div>
+        <div class="drip d2"></div>
+        <div class="drip d3"></div>
+        <div class="drip d4"></div>
+        <div class="drip d5"></div>
+        <div class="drip d6"></div>
+        <div class="drip d7"></div>
+        <div class="drip d8"></div>
+        <div class="drip d9"></div>
+        <div class="drip d10"></div>
+        <div class="drip d11"></div>
+        <div class="drip d12"></div>
+        <div class="drip d13"></div>
+        <div class="drip d14"></div>
+        <div class="drip d15"></div>
+    </div>
+
+    <!-- CANDLES CLICKABLE -->
+    <div class="candle-ctn">
+        <div class="candle c1">
+          <div class="c-base"></div>
+          <div class="wick"></div>
+          <div class="flame"></div>
+        </div>
+
+        <div class="candle c2">
+          <div class="c-base"></div>
+          <div class="wick"></div>
+          <div class="flame"></div>
+        </div>
+
+        <div class="candle c3">
+          <div class="c-base"></div>
+          <div class="wick"></div>
+          <div class="flame"></div>
+        </div>
+    </div>
+
+    </div>
+
+
+    <p>Soplale a las velas 🕯️</p>
+    <p>Bueno dale clic jsjsjs</p>
+
+    <p>Como no te gusta el pastel te mando uno digital jsjs 🎂</p>
+    <button onclick="start()">Jugar de nuevo</button>
+  `;
+
+  // activar handlers en las velas recién creadas
+  enableCandles();
+
+  // 🔐 desbloqueo de mensaje secreto por puntos altos
+  if(score >= 8){
+    document.getElementById("secret").style.display="block";
+  }
+   mostrarPastelFinal();
+}
+
+// 🔍 Easter egg: clic en el título desbloquea secreto
+function showEasterEgg(){
+  document.getElementById("secret").style.display="block";
+}
+
+// Tema claro/oscuro
+function toggleTheme(){
+  const nowDark = document.body.classList.toggle("dark");
+  localStorage.setItem('theme', nowDark ? 'dark' : 'light');
+}
+
+// Confeti minimal
+const canvas=document.getElementById("confetti");
+const ctx=canvas.getContext("2d");
+resize();
+window.onresize=resize;
+let parts=[];
+function resize(){
+  canvas.width=innerWidth;
+  canvas.height=innerHeight;
+}
+function celebrate(){
+  for(let i=0;i<40;i++){
+    parts.push({
+      x:Math.random()*innerWidth,
+      y:-10,
+      r:Math.random()*6+4,
+      v:Math.random()*3+2,
+      color: `hsl(${Math.random()*360} 90% 60%)`
+    });
+  }
+}
+function fail(){
+  alert("💥 ¡Ya valio! ¿Cómo que no te la sabes? 😄");
+}
+function loop(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  parts.forEach(p=>{
+    ctx.beginPath();
+    ctx.fillStyle = p.color || '#000';
+    ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fill();
+    p.y+=p.v;
+  });
+  parts=parts.filter(p=>p.y<innerHeight+10);
+  requestAnimationFrame(loop);
+}
+loop();
+
+// 🕯️ encender/apagar velas al hacer clic
+function enableCandles(){
+  const candles = document.querySelectorAll('.candle');
+
+  candles.forEach(candle => {
+
+    candle.style.position = 'relative';
+
+    candle.onclick = () => {
+
+      let flame = candle.querySelector('.flame');
+
+      // si no existe la flama, la creamos (por si el usuario la borró antes)
+      if(!flame){
+        flame = document.createElement('div');
+        flame.className = 'flame';
+        candle.appendChild(flame);
+      }
+
+      // alternar encendida/apagada
+      flame.classList.toggle('off');
+
+      // animación de soplido solo cuando se apaga
+      if(flame.classList.contains('off')){
+        const puff = document.createElement('div');
+        puff.className = 'puff';
+        candle.appendChild(puff);
+        puff.addEventListener('animationend', ()=>puff.remove());
+      }
+
+      checkAllOff();
+    };
+  });
+}
+
+
+function checkAllOff(){
+  const lit = document.querySelectorAll('.flame:not(.off)');
+
+  if(lit.length === 0){
+    alert("✨ Ojala todos tus deseos se cumplan ✨");
+  }
+}
+
+
+
+
+// mostrar pastel cuando el juego termina
+function mostrarPastelFinal() {
+    document.getElementById("pastel-quimico").style.display = "block";
+}
+
+</script>
+</body>
+</html>
